@@ -542,7 +542,7 @@ function applyAttack(p,local){
  advanceAttackTurn(!outOfTurn,actor);renderGame();
  if(game.hp===0){game.started=false;readyCheckActive=false;clearInterval(readyTimer);addLog("Training target defeated!");showBattleReport();if(isLeader&&channel)channel.send({type:"broadcast",event:"battle-end",payload:{game:game,bots:bots}});renderRoom();}
  else if(activeTurnOrder().length===0){game.started=false;readyCheckActive=false;clearInterval(readyTimer);addLog("All faction members and practice bots have been eliminated. Round over.");showBattleReport();if(isLeader&&channel)channel.send({type:"broadcast",event:"battle-end",payload:{game:game,bots:bots}});renderRoom();}
- else if(isLeader)runBotTurns();
+ else if(isLeader&&!actorIsBotForTurn)runBotTurns();
  return true;
 }
 function opponentBotScale(){
@@ -585,7 +585,12 @@ function runBotTurns(){
  setTimeout(()=>{
   if(token!==botTurnToken||!game.started||game.turnPhase!=="bots"||String(game.currentTurnId)!==actor||!bots.some(b=>String(b.id)===actor)||activeTurnOrder().length===0)return;
   payload.attackAt=Date.now();
-  if(applyAttack(payload,true))channel.send({type:"broadcast",event:"attack-approved",payload:{game:game,bots:bots,attack:payload}});
+  if(applyAttack(payload,true)){
+   // Publish this bot's completed attack before scheduling the next bot.
+   // This keeps the attack log and turn-counter handoff in the same order on every device.
+   channel.send({type:"broadcast",event:"attack-approved",payload:{game:game,bots:bots,attack:payload}});
+   runBotTurns();
+  }
  },delay);
 }
 function renderGame(){
