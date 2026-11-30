@@ -551,10 +551,13 @@ function opponentBotScale(){
  return Math.max(0.55,Math.min(2.8,Math.sqrt(total/2000)));
 }
 function prepareBotHealth(){
- const scale=opponentBotScale();
- bots.forEach((b,index)=>{
-  // Give each bot a different durability so they are eliminated at different times.
-  const hp=350+Math.floor(Math.random()*301);
+ // Assign every bot a unique, widely spread HP value so they are eliminated
+ // at noticeably different times. Values are randomized each new match.
+ const used=new Set();
+ bots.forEach(b=>{
+  let hp;
+  do{hp=250+Math.floor(Math.random()*1251);}while(used.has(hp));
+  used.add(hp);
   b.maxHp=hp;
   game.playerHp[String(b.id)]=hp;
  });
