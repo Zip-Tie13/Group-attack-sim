@@ -551,11 +551,11 @@ function opponentBotScale(){
  return Math.max(0.55,Math.min(2.8,Math.sqrt(total/2000)));
 }
 function prepareBotHealth(){
- // Spread bot health evenly across a much wider range so eliminations
- // happen at clearly different points instead of clustering together.
- const minHp=500,maxHp=5000,count=bots.length;
- const healthValues=bots.map((b,i)=>count<=1?Math.round((minHp+maxHp)/2):Math.round(minHp+(i*(maxHp-minHp)/(count-1))));
- // Shuffle the health values so bot order does not predict durability.
+ // Keep bot HP in the original survivable range, but space values evenly
+ // so bots are eliminated at different points rather than in a cluster.
+ const minHp=250,maxHp=1500,count=bots.length;
+ const healthValues=bots.map((b,i)=>count<=1?minHp:Math.round(minHp+(i*(maxHp-minHp)/(count-1))));
+ // Shuffle assignments so bot order does not predict durability.
  for(let i=healthValues.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1));
   [healthValues[i],healthValues[j]]=[healthValues[j],healthValues[i]];
