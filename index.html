@@ -418,7 +418,8 @@ function advanceAttackTurn(wasCorrect,attackerId){
   game.memberTurnDone[actor]=true;
   const waitingMember=livingMembers.find(id=>!game.memberTurnDone[String(id)]);
   if(waitingMember){
-   game.attackNumber=maxBlue;
+   // Advance the blue counter immediately after this accepted live-member attack.
+   game.attackNumber=maxBlue===0?0:Math.min(maxBlue,Math.max(1,Number(game.attackNumber)||1)+1);
    game.currentTurnId=String(waitingMember);
   }else if(livingBots.length){
    game.turnPhase="bots";
@@ -591,7 +592,7 @@ async function resetBattle(){
   if(game.memberDeaths&&game.playerHp[id]===0)game.dead.push(id);
  });
  const resetMaxBlue=Math.max(0,activeTurnOrder().length-1),resetFirstLiveMember=String(activeTurnOrder().find(id=>!bots.some(b=>String(b.id)===String(id)))||"");
- game.openingTempPlayerId="";game.openingTempPending=false;game.attackNumber=resetMaxBlue;game.currentTurnId=resetFirstLiveMember;game.startedAt=Date.now();game.attacks=[];game.lastAttackAt={};game.memberTurnDone={};
+ game.openingTempPlayerId="";game.openingTempPending=false;game.attackNumber=resetMaxBlue===0?0:1;game.currentTurnId=resetFirstLiveMember;game.startedAt=Date.now();game.attacks=[];game.lastAttackAt={};game.memberTurnDone={};
  $("battleReport").classList.add("hidden");$("battleReport").classList.remove("battle-report-overlay");game.outOfTurnCounts={};prepareBotHealth();
  await channel.send({type:"broadcast",event:"battle-reset",payload:{game:game,bots:bots}});renderGame();addLog("Leader reset the practice battle.");runBotTurns();
 }
