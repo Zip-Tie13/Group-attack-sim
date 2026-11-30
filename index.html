@@ -404,8 +404,10 @@ function advanceAttackTurn(wasCorrect,attackerId){
  if(actorIsBot){
   if(game.turnPhase!=="bots")return;
   game.attackNumber=maxBlue===0?0:Math.min(maxBlue,(Number(game.attackNumber)||0)+1);
-  const botIndex=livingBots.indexOf(actor);
-  const nextBot=livingBots[botIndex+1];
+  // Find the next bot by its original turn-order position. The current bot may
+  // have been eliminated by retaliation, so it may no longer exist in livingBots.
+  const botIndex=order.indexOf(actor);
+  const nextBot=order.slice(botIndex+1).find(id=>livingBots.some(liveId=>String(liveId)===String(id)));
   if(nextBot){game.currentTurnId=String(nextBot);}
   else if(livingMembers.length){
    botTurnToken++;
