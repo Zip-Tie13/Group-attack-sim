@@ -532,7 +532,7 @@ function renderGame(){
  const me=String(player.playerId||player.player_id);const knockedOut=!!(game.memberDeaths&&game.dead&&game.dead.map(String).includes(me));
  $("myHealth").textContent="Your HP: "+(game.playerHp[me]??5000)+" / "+(game.playerMaxHp?.[me]??5000);
  $("battleActionArea").classList.toggle("hidden",knockedOut&&!spectating);
- $("battleNotice").textContent=spectating?"You are watching this round.":(knockedOut?"You are knocked out. Choose REJOIN or WATCH.":(game.tempUsedBy&&game.tempUsedBy[me]?"You have used your temp for this battle.":""));
+ $("battleNotice").textContent=spectating?"You are watching this round.":(knockedOut?"You are knocked out. Choose REJOIN or WATCH.":"");
  game.tempUsedBy=game.tempUsedBy||{};const maxBlue=Math.max(0,activeTurnOrder().length-1);$("tempButton").disabled=spectating||knockedOut||!!game.tempUsedBy[me]||String(game.currentTurnId||"")!==me||Number(game.attackNumber)!==maxBlue;
  $("deathActions").classList.toggle("hidden",!knockedOut||spectating);
 }
