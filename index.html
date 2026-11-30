@@ -445,21 +445,20 @@ function applyAttack(p,local){
  if(!p||!game.started)return;
  const actor=String(p.actorId||p.playerId||"");
  game.tempUsedBy=game.tempUsedBy||{};
- if(p.weapon==="Flashbang"&&(game.tempUsedBy[actor]||bots.some(b=>String(b.id)===actor)))return;
- if(p.weapon==="Flashbang")game.tempUsedBy[actor]=true;
  // The leader room state is authoritative for remote attacks; do not trust a stale sender turn pointer.
  const activeOrder=activeTurnOrder();
  const liveWindow=Math.max(0,activeOrder.length-1);
  // The leader's currentTurnId is the authoritative expected attacker at the instant this attack arrives.
  const expected=String(isLeader?(game.currentTurnId||""):(p.expectedTurnId||game.currentTurnId||""));
  const at=Number(p.attackAt)||Date.now();
-  const actorIsBotForTurn=!!p.isBot||bots.some(b=>String(b.id)===actor);
-  // Leader phase gate: bots cannot attack during the live-member phase.
-  if(isLeader&&((actorIsBotForTurn&&game.turnPhase!=="bots")||(!actorIsBotForTurn&&game.turnPhase==="bots")))return;
-  // Leader rejects stale or out-of-order attacks without advancing the turn.
-  if(isLeader&&actor!==expected){game.outOfTurnCounts=game.outOfTurnCounts||{};game.outOfTurnCounts[actor]=(Number(game.outOfTurnCounts[actor])||0)+1;channel?.send({type:"broadcast",event:"out-of-turn-count",payload:{actorId:actor,count:game.outOfTurnCounts[actor]}});return;}
-  // Each live member may act only once during their turn window.
-  if(!bots.some(b=>String(b.id)===actor)&&game.memberTurnDone?.[actor])return;
+ const actorIsBotForTurn=!!p.isBot||bots.some(b=>String(b.id)===actor);
+ // Validate phase and turn BEFORE consuming a temporary weapon. Rejected/stale packets must not burn it.
+ if(isLeader&&((actorIsBotForTurn&&game.turnPhase!=="bots")||(!actorIsBotForTurn&&game.turnPhase==="bots")))return;
+ if(isLeader&&actor!==expected){game.outOfTurnCounts=game.outOfTurnCounts||{};game.outOfTurnCounts[actor]=(Number(game.outOfTurnCounts[actor])||0)+1;channel?.send({type:"broadcast",event:"out-of-turn-count",payload:{actorId:actor,count:game.outOfTurnCounts[actor]}});return;}
+ if(!bots.some(b=>String(b.id)===actor)&&game.memberTurnDone?.[actor])return;
+ // A temp is consumed only by an accepted live-member attack, never by a rejected or duplicate packet.
+ if(p.weapon==="Flashbang"&&(game.tempUsedBy[actor]||actorIsBotForTurn))return;
+ if(p.weapon==="Flashbang")game.tempUsedBy[actor]=true;
  game.attacks=game.attacks||[];game.lastAttackAt=game.lastAttackAt||{};
  const previous=Number(game.lastAttackAt[actor]||game.startedAt||at);const elapsed=Math.max(0,at-previous);
  const actorIndex=activeOrder.indexOf(actor);
