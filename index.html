@@ -382,10 +382,7 @@ function updateTurnPosition(){
   const active=activeTurnOrder();
   const limit=Math.max(0,active.length-1);
   let current=Number(game.attackNumber)||1;
-  // Freeze the blue counter at yellow minus one for the entire live-member phase.
-  if(game.turnPhase==="members")current=limit;
-  // If eliminations shrink the allowed range, hold at the new maximum.
-  // Do not reset to 1 here: only an actual attack advances/wraps the counter.
+  // Keep the blue counter within the live yellow count minus one, in either phase.
   if(limit===0)current=0;
   else current=Math.max(1,Math.min(current,limit));
   game.attackNumber=current;
@@ -435,9 +432,8 @@ function advanceAttackTurn(wasCorrect,attackerId){
   game.memberTurnDone[actor]=true;
   const waitingMember=livingMembers.find(id=>!game.memberTurnDone[String(id)]);
   if(waitingMember){
-   // Advance the blue counter immediately after this accepted live-member attack.
-   // Keep the blue counter pinned at yellow minus one while live members take their turns.
-   game.attackNumber=maxBlue;
+   // Advance the blue counter on every accepted live-member attack, wrapping at yellow minus one.
+   game.attackNumber=maxBlue===0?0:Math.min(maxBlue,((Number(game.attackNumber)||0)%maxBlue)+1);
    game.currentTurnId=String(waitingMember);
   }else if(livingBots.length){
    botTurnToken++;
@@ -471,6 +467,13 @@ function attack(weapon){
   if(applyAttack(payload,true))channel.send({type:"broadcast",event:"attack-approved",payload:{game:game,bots:bots,attack:payload}});
  }else{
   attackPending=true;
+  // Optimistically update this player's blue counter on the tap; the leader's
+  // approved state will reconcile it immediately after authoritative validation.
+  const limit=Math.max(0,activeTurnOrder().length-1);
+  if(limit>0){
+   game.attackNumber=Math.min(limit,((Number(game.attackNumber)||0)%limit)+1);
+   $("attackNumber").textContent=game.attackNumber||"—";
+  }
   $("battleNotice").textContent="Attack sent — confirming.";
   channel.send({type:"broadcast",event:"attack-request",payload:payload});
  }
@@ -502,7 +505,7 @@ function applyAttack(p,local){
  const at=Number(p.attackAt)||Date.now();
  const actorIsBotForTurn=!!p.isBot||bots.some(b=>String(b.id)===actor);
  // Validate phase and turn BEFORE consuming a temporary weapon. Rejected/stale packets must not burn it.
- if(isLeader&&!actorIsBotForTurn&&(game.turnPhase!=="members"||actor!==expected||Number(game.attackNumber)!==liveWindow||game.memberTurnDone?.[actor])){
+ if(isLeader&&!actorIsBotForTurn&&(game.turnPhase!=="members"||actor!==expected||game.memberTurnDone?.[actor])){
   game.outOfTurnCounts=game.outOfTurnCounts||{};
   game.outOfTurnCounts[actor]=(Number(game.outOfTurnCounts[actor])||0)+1;
   channel?.send({type:"broadcast",event:"out-of-turn-count",payload:{actorId:actor,count:game.outOfTurnCounts[actor]}});
