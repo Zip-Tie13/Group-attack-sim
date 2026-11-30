@@ -346,7 +346,7 @@ async function startBattle(){
  if(!isLeader||!readyCheckActive||!allReady())return;
  $("attackLogPanel").classList.remove("hidden");
  botTurnToken++;
- game={hp:5000,maxHp:5000,attackNumber:1,firstCorrectAttackDone:false,flashUsed:false,tempUsedBy:{},openingTempPending:false,openingTempUsed:false,openingTempPlayerId:"",started:true,deaths:$("deathToggle").checked,memberDeaths:$("deathToggle").checked,botDeaths:$("botDeathToggle").checked,opponent:readStats(),baseOpponent:readStats(),tempThrows:0,playerHp:{},playerMaxHp:{},playerStats:{},dead:[],turnOrder:[...new Set(readyOrder.length?readyOrder:buildAttackOrder())],currentTurnId:"",turnPhase:"members",startedAt:Date.now(),attacks:[],lastAttackAt:{},memberTurnDone:{}};
+ game={hp:5000,maxHp:5000,attackNumber:1,firstCorrectAttackDone:false,flashUsed:false,tempUsedBy:{},openingTempPending:false,openingTempUsed:false,openingTempPlayerId:"",started:true,deaths:$("deathToggle").checked,memberDeaths:$("deathToggle").checked,botDeaths:$("botDeathToggle").checked,opponent:readStats(),baseOpponent:readStats(),tempThrows:0,playerHp:{},playerMaxHp:{},playerStats:{},dead:[],turnOrder:[...new Set(readyOrder.length?readyOrder:buildAttackOrder())],currentTurnId:"",turnPhase:"members",startedAt:Date.now(),attacks:[],lastAttackAt:{},memberTurnDone:{},botTurnDone:{}};
  members.forEach(m=>{
   const id=String(m.playerId),current=m.healthCurrent==null?5000:Number(m.healthCurrent),maximum=m.healthMax==null?5000:Number(m.healthMax);
   game.playerHp[id]=Number.isFinite(current)?Math.max(0,current):5000;
@@ -401,13 +401,14 @@ function advanceAttackTurn(wasCorrect,attackerId){
  const actor=String(attackerId||"");
  const actorIsBot=bots.some(b=>String(b.id)===actor);
  game.memberTurnDone=game.memberTurnDone||{};
+ game.botTurnDone=game.botTurnDone||{};
  if(actorIsBot){
-  if(game.turnPhase!=="bots")return;
+  if(game.turnPhase!=="bots"||game.botTurnDone[actor])return;
+  game.botTurnDone[actor]=true;
   game.attackNumber=maxBlue===0?0:Math.min(maxBlue,(Number(game.attackNumber)||0)+1);
-  // Find the next bot by its original turn-order position. The current bot may
-  // have been eliminated by retaliation, so it may no longer exist in livingBots.
-  const botIndex=order.indexOf(actor);
-  const nextBot=order.slice(botIndex+1).find(id=>livingBots.some(liveId=>String(liveId)===String(id)));
+  // Each living bot gets exactly one attack in this bot round.
+  // Do not restart bots that have already acted when the round is complete.
+  const nextBot=livingBots.find(id=>!game.botTurnDone[String(id)]);
   if(nextBot){game.currentTurnId=String(nextBot);}
   else if(livingMembers.length){
    botTurnToken++;
@@ -415,16 +416,19 @@ function advanceAttackTurn(wasCorrect,attackerId){
    game.attackNumber=maxBlue;
    game.currentTurnId=String(livingMembers[0]||"");
    game.memberTurnDone={};
+   game.botTurnDone={};
   }else if(livingBots.length){
-   // If bots are the only survivors, keep their turn active until they are eliminated.
+   // With no live members remaining, begin another bot-only round.
+   game.botTurnDone={};
    game.turnPhase="bots";
-   game.attackNumber=maxBlue===0?0:Math.min(maxBlue,(Number(game.attackNumber)||0)+1);
+   game.attackNumber=maxBlue===0?0:1;
    game.currentTurnId=String(livingBots[0]);
   }else{
    botTurnToken++;
    game.turnPhase="members";
    game.attackNumber=0;
    game.currentTurnId="";
+   game.botTurnDone={};
   }
  }else{
   if(game.turnPhase!=="members")return;
@@ -439,6 +443,7 @@ function advanceAttackTurn(wasCorrect,attackerId){
    botTurnToken++;
    game.turnPhase="bots";
    game.memberTurnDone={};
+   game.botTurnDone={};
    game.attackNumber=maxBlue===0?0:1;
    game.currentTurnId=String(livingBots[0]);
   }else{
@@ -559,7 +564,7 @@ function runBotTurns(){
  const actor=String(game.currentTurnId||"");
  const maxBlue=Math.max(0,activeTurnOrder().length-1);
  // Continue through every living bot even when blue has reached its cap.
- if(!actor)return;
+ if(!actor||game.botTurnDone?.[actor])return;
  // A bot may act only when the current turn belongs to a bot, never during a live member turn.
   if(members.some(m=>String(m.playerId)===actor&&!((game.dead||[]).map(String).includes(actor))))return;
   const bot=bots.find(b=>String(b.id)===actor);
@@ -609,7 +614,7 @@ async function resetBattle(){
  if(!isLeader)return;
  attackPending=false;
  $("attackLogPanel").classList.remove("hidden");botTurnToken++;
- game.hp=5000;game.maxHp=5000;game.attackNumber=1;game.firstCorrectAttackDone=false;game.flashUsed=false;game.tempUsedBy={};game.openingTempPending=false;game.openingTempUsed=false;game.openingTempPlayerId="";game.started=true;game.turnPhase="members";game.memberDeaths=$("deathToggle").checked;game.botDeaths=$("botDeathToggle").checked;game.deaths=game.memberDeaths;game.dead=[];game.playerHp={};game.playerMaxHp={};game.playerStats={};game.opponent=game.baseOpponent?{...game.baseOpponent}:readStats();game.tempThrows=0;game.turnOrder=[...new Set(readyOrder.length?readyOrder:buildAttackOrder())];game.memberTurnDone={};
+ game.hp=5000;game.maxHp=5000;game.attackNumber=1;game.firstCorrectAttackDone=false;game.flashUsed=false;game.tempUsedBy={};game.openingTempPending=false;game.openingTempUsed=false;game.openingTempPlayerId="";game.started=true;game.turnPhase="members";game.botTurnDone={};game.memberDeaths=$("deathToggle").checked;game.botDeaths=$("botDeathToggle").checked;game.deaths=game.memberDeaths;game.dead=[];game.playerHp={};game.playerMaxHp={};game.playerStats={};game.opponent=game.baseOpponent?{...game.baseOpponent}:readStats();game.tempThrows=0;game.turnOrder=[...new Set(readyOrder.length?readyOrder:buildAttackOrder())];game.memberTurnDone={};
  members.forEach(m=>{
   const id=String(m.playerId),current=m.healthCurrent==null?5000:Number(m.healthCurrent),maximum=m.healthMax==null?5000:Number(m.healthMax);
   game.playerHp[id]=Number.isFinite(current)?Math.max(0,current):5000;game.playerMaxHp[id]=Number.isFinite(maximum)&&maximum>0?maximum:5000;game.playerStats[id]=m.battleStats||{};
