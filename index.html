@@ -407,12 +407,22 @@ function advanceAttackTurn(wasCorrect,attackerId){
   const botIndex=livingBots.indexOf(actor);
   const nextBot=livingBots[botIndex+1];
   if(nextBot){game.currentTurnId=String(nextBot);}
-  else{
+  else if(livingMembers.length){
    botTurnToken++;
    game.turnPhase="members";
    game.attackNumber=maxBlue;
    game.currentTurnId=String(livingMembers[0]||"");
    game.memberTurnDone={};
+  }else if(livingBots.length){
+   // If bots are the only survivors, keep their turn active until they are eliminated.
+   game.turnPhase="bots";
+   game.attackNumber=maxBlue===0?0:Math.min(maxBlue,(Number(game.attackNumber)||0)+1);
+   game.currentTurnId=String(livingBots[0]);
+  }else{
+   botTurnToken++;
+   game.turnPhase="members";
+   game.attackNumber=0;
+   game.currentTurnId="";
   }
  }else{
   if(game.turnPhase!=="members")return;
@@ -534,7 +544,7 @@ function applyAttack(p,local){
  }
  advanceAttackTurn(!outOfTurn,actor);renderGame();
  if(game.hp===0){game.started=false;readyCheckActive=false;clearInterval(readyTimer);addLog("Training target defeated!");showBattleReport();if(isLeader&&channel)channel.send({type:"broadcast",event:"battle-end",payload:{game:game,bots:bots}});renderRoom();}
- else if(activeTurnOrder().length===0){game.started=false;readyCheckActive=false;clearInterval(readyTimer);addLog("All faction members have been eliminated. Round over.");showBattleReport();if(isLeader&&channel)channel.send({type:"broadcast",event:"battle-end",payload:{game:game,bots:bots}});renderRoom();}
+ else if(activeTurnOrder().length===0){game.started=false;readyCheckActive=false;clearInterval(readyTimer);addLog("All faction members and practice bots have been eliminated. Round over.");showBattleReport();if(isLeader&&channel)channel.send({type:"broadcast",event:"battle-end",payload:{game:game,bots:bots}});renderRoom();}
  else if(isLeader)runBotTurns();
  return true;
 }
@@ -557,7 +567,7 @@ function runBotTurns(){
  const actor=String(game.currentTurnId||"");
  const maxBlue=Math.max(0,activeTurnOrder().length-1);
  // Continue through every living bot even when blue has reached its cap.
- if(!actor||maxBlue===0)return;
+ if(!actor)return;
  // A bot may act only when the current turn belongs to a bot, never during a live member turn.
   if(members.some(m=>String(m.playerId)===actor&&!((game.dead||[]).map(String).includes(actor))))return;
   const bot=bots.find(b=>String(b.id)===actor);
