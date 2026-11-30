@@ -30,7 +30,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.blue{background:#1767ad}.green{ba
 
 .fighter-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:290px;border:1px solid #354253;border-radius:12px;background:radial-gradient(ellipse at 50% 65%,#354253 0,#1a222d 55%,#111720 100%);overflow:hidden}
 .fighter{width:clamp(145px,34vw,245px);height:clamp(190px,34vw,270px);filter:drop-shadow(0 8px 5px #0008);transform:scaleX(.9)}
-.fighter-photo{object-fit:cover;object-position:center 24%;border-radius:8px;background:#17202b}.fighter-number{position:absolute;top:12px;left:12px;right:auto}.fighter-stage .active-count-bubble{position:absolute;top:12px;right:12px;z-index:2}
+.fighter-photo{object-fit:contain;object-position:center bottom;border-radius:0;background:transparent}.fighter-number{position:absolute;top:12px;left:12px;right:auto}.fighter-stage .active-count-bubble{position:absolute;top:12px;right:12px;z-index:2}
 .participant-count{position:absolute;top:12px;left:12px;background:#111b29dd;border:1px solid #526176;border-radius:7px;padding:7px 9px;font-size:11px;font-weight:bold;color:#bcdcff;letter-spacing:.4px}
 .weapon-dock{display:flex;flex-direction:column;justify-content:center;gap:9px}
 .weapon-pic{width:100%;min-height:62px;margin:0;padding:5px 2px;border:1px solid #526176;border-radius:10px;background:linear-gradient(145deg,#303d4e,#1a222d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -116,7 +116,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.blue{background:#1767ad}.green{ba
   <button type="button" class="weapon-pic" aria-label="Use knife, melee" title="Melee: Knife" onclick="attack('Knife')"><span class="weapon-icon">🔪</span><span class="weapon-label">MELEE</span></button>
   <button type="button" class="weapon-pic" id="tempButton" aria-label="Throw flashbang, temporary weapon" title="Temporary: Flashbang" onclick="flashbang()"><span class="weapon-icon">💥</span><span class="weapon-label">TEMP</span></button>
  </div>
- <div class="fighter-stage"><img class="fighter fighter-photo" src="https://images.pexels.com/photos/17028793/pexels-photo-17028793/free-photo-of-soldier-in-uniform.jpeg?auto=compress&amp;dpr=1&amp;h=750&amp;w=1260" alt="Realistic soldier in tactical uniform and helmet"><span class="bubble fighter-number" id="attackNumber">1</span><span id="participantCount" class="active-count-bubble">0 LEFT</span></div>
+ <div class="fighter-stage"><img class="fighter fighter-photo" src="assets/opponent-soldier.png" alt="Realistic soldier in tactical uniform and helmet"><span class="bubble fighter-number" id="attackNumber">1</span><span id="participantCount" class="active-count-bubble">0 LEFT</span></div>
 </div>
 <div id="battleNotice" class="status"></div>
 <p class="small">Tap a weapon picture to attack. All damage is simulated; no real Torn energy, weapons, or items are used.</p>
