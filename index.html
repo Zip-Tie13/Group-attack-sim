@@ -449,7 +449,11 @@ function attack(weapon){
  if(isLeader){
   if(applyAttack(payload,true))channel.send({type:"broadcast",event:"attack-approved",payload:{game:game,bots:bots,attack:payload}});
  }else{
-  attackPending=true;$("battleNotice").textContent="Attack sent — waiting for turn confirmation.";
+  // Advance the local display immediately on the first tap; the leader still validates
+  // the request and the authoritative approval replaces this optimistic state.
+  attackPending=true;
+  applyAttack(payload,true);
+  $("battleNotice").textContent="Attack sent — confirming.";
   channel.send({type:"broadcast",event:"attack-request",payload:payload});
  }
 }
@@ -462,7 +466,9 @@ function flashbang(){
  if(isLeader){
   if(applyAttack(payload,true))channel.send({type:"broadcast",event:"attack-approved",payload:{game:game,bots:bots,attack:payload}});
  }else{
-  attackPending=true;$("battleNotice").textContent="Temp sent — waiting for turn confirmation.";
+  attackPending=true;
+  applyAttack(payload,true);
+  $("battleNotice").textContent="Temp sent — confirming.";
   channel.send({type:"broadcast",event:"attack-request",payload:payload});
  }
 }
@@ -502,13 +508,13 @@ function applyAttack(p,local){
  p.actualPosition=actualPosition;
  game.attacks.push({actorId:actor,name:p.name||actor,weapon:p.weapon,at:at,elapsed:elapsed,outOfTurn:outOfTurn,outOfTurnAtSource:p.outOfTurnAtSource===true,kind:outOfTurn?(actualPosition<expectedPosition?"EARLY":"LATE"):"",actualPosition:actualPosition,expectedPosition:expectedPosition,expectedTurnId:expected});game.outOfTurnCounts=game.outOfTurnCounts||{};if(outOfTurn)game.outOfTurnCounts[actor]=(Number(game.outOfTurnCounts[actor])||0)+1;
  game.lastAttackAt[actor]=at;
- if(p.weapon==="Flashbang"){game.tempThrows=Number(game.tempThrows||0)+1;game.opponent=game.opponent||{};game.opponent.dex=Math.max(0,Number(game.opponent.dex||0)*0.5);addLog(p.name+" threw a temp. Opponent dexterity was reduced by 50%."+(outOfTurn?" OUT OF TURN — current position #"+(actorIndex+1)+"; expected position #"+expectedPosition+".":""))}
+ if(p.weapon==="Flashbang"){if(isLeader)addLog(p.name+" threw a temp. Opponent dexterity was reduced by 50%.");game.tempThrows=Number(game.tempThrows||0)+1;game.opponent=game.opponent||{};game.opponent.dex=Math.max(0,Number(game.opponent.dex||0)*0.5);addLog(p.name+" threw a temp. Opponent dexterity was reduced by 50%."+(outOfTurn?" OUT OF TURN — current position #"+(actorIndex+1)+"; expected position #"+expectedPosition+".":""))}
  else{
   game.hp=Math.max(0,game.hp-(Number(p.damage)||0));
   const actorHpId=String(p.actorId||p.playerId||"");
   const takesDamage=p.isBot?!!game.botDeaths:!!game.memberDeaths;
-  if(takesDamage){const maxHp=p.isBot?(Number(bots.find(b=>String(b.id)===actorHpId)?.maxHp)||460):(Number(game.playerMaxHp?.[actorHpId])||5000);game.playerHp[actorHpId]=Math.max(0,(game.playerHp[actorHpId]??maxHp)-(Number(p.retaliation)||0));if(game.playerHp[actorHpId]===0){game.dead=game.dead||[];if(!game.dead.map(String).includes(actorHpId)){game.dead.push(actorHpId);addLog(p.name+" was eliminated by the training opponent.");}}}
-  addLog(p.name+" used "+p.weapon+" for "+p.damage+" damage."+(outOfTurn?" — OUT OF TURN (actual #"+actualPosition+", expected #"+expectedPosition+", blue "+blue+"/"+liveWindow+").":""));
+  if(takesDamage){const maxHp=p.isBot?(Number(bots.find(b=>String(b.id)===actorHpId)?.maxHp)||460):(Number(game.playerMaxHp?.[actorHpId])||5000);game.playerHp[actorHpId]=Math.max(0,(game.playerHp[actorHpId]??maxHp)-(Number(p.retaliation)||0));if(game.playerHp[actorHpId]===0){game.dead=game.dead||[];if(!game.dead.map(String).includes(actorHpId)){game.dead.push(actorHpId);if(isLeader)addLog(p.name+" was eliminated by the training opponent.");}}}
+  if(isLeader)addLog(p.name+" used "+p.weapon+" for "+p.damage+" damage."+(outOfTurn?" — OUT OF TURN (actual #"+actualPosition+", expected #"+expectedPosition+", blue "+blue+"/"+liveWindow+").":""));
  }
  advanceAttackTurn(!outOfTurn,actor);renderGame();
  if(game.hp===0){game.started=false;readyCheckActive=false;clearInterval(readyTimer);addLog("Training target defeated!");showBattleReport();if(isLeader&&channel)channel.send({type:"broadcast",event:"battle-end",payload:{game:game,bots:bots}});renderRoom();}
