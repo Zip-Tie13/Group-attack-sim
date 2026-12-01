@@ -34,10 +34,10 @@ button:disabled{opacity:.4;cursor:not-allowed}.blue{background:#1767ad}.green{ba
 .participant-count{position:absolute;top:12px;left:12px;background:#111b29dd;border:1px solid #526176;border-radius:7px;padding:7px 9px;font-size:11px;font-weight:bold;color:#bcdcff;letter-spacing:.4px}
 .weapon-dock{display:flex;flex-direction:column;justify-content:center;gap:9px}
 .weapon-pic{width:100%;min-height:62px;margin:0;padding:5px 2px;border:1px solid #526176;border-radius:10px;background:linear-gradient(145deg,#303d4e,#1a222d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.weapon-pic .weapon-icon{font-size:32px;line-height:1.1}
+.weapon-pic .weapon-image{display:block;width:100%;height:42px;max-width:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0008)}
 .weapon-pic .weapon-label{font-size:9px;color:#dce5f1;letter-spacing:.3px}
 .weapon-pic{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.weapon-pic:active{transform:scale(.96)}.weapon-dock.bot-waiting .weapon-pic{filter:grayscale(1);opacity:.42}
-@media(max-width:420px){.arena{grid-template-columns:76px minmax(0,1fr);min-height:260px}.fighter-stage{min-height:260px}.fighter{font-size:clamp(145px,43vw,205px)}.weapon-pic{min-height:58px}.weapon-pic .weapon-icon{font-size:29px}}
+@media(max-width:420px){.arena{grid-template-columns:76px minmax(0,1fr);min-height:260px}.fighter-stage{min-height:260px}.fighter{font-size:clamp(145px,43vw,205px)}.weapon-pic{min-height:58px}.weapon-pic .weapon-image{height:39px}}
 .health{height:14px;background:#444;border-radius:10px;overflow:hidden;margin:10px 0}.health div{height:100%;width:100%;background:#36a45b}
 #log{height:150px;overflow:auto;background:#0c1016;padding:10px;border-radius:6px;font-size:13px}
 .member{display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #343d4b;font-size:14px}
@@ -111,10 +111,10 @@ button:disabled{opacity:.4;cursor:not-allowed}.blue{background:#1767ad}.green{ba
 <div class="health"><div id="hpBar"></div></div>
 <div class="arena">
  <div class="weapon-dock" aria-label="Practice weapons">
-  <button type="button" class="weapon-pic" aria-label="Fire rifle, primary weapon" title="Primary: Rifle" onclick="attack('Rifle')"><span class="weapon-icon">🔫</span><span class="weapon-label">PRIMARY</span></button>
-  <button type="button" class="weapon-pic" aria-label="Fire pistol, secondary weapon" title="Secondary: Pistol" onclick="attack('Pistol')"><span class="weapon-icon">🔫</span><span class="weapon-label">SECONDARY</span></button>
-  <button type="button" class="weapon-pic" aria-label="Use knife, melee" title="Melee: Knife" onclick="attack('Knife')"><span class="weapon-icon">🔪</span><span class="weapon-label">MELEE</span></button>
-  <button type="button" class="weapon-pic" id="tempButton" aria-label="Throw tear gas, temporary weapon" title="Temporary: Tear Gas" onclick="flashbang()"><span class="weapon-icon">💨</span><span class="weapon-label">TEAR GAS</span></button>
+  <button type="button" class="weapon-pic" aria-label="Fire rifle, primary weapon" title="Primary: Rifle" onclick="attack('Rifle')"><img class="weapon-image" src="https://commons.wikimedia.org/wiki/Special:Redirect/file/FN_SCAR-L_noBG.png" alt="Assault rifle"><span class="weapon-label">PRIMARY</span></button>
+  <button type="button" class="weapon-pic" aria-label="Fire pistol, secondary weapon" title="Secondary: Pistol" onclick="attack('Pistol')"><img class="weapon-image" src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Glock19_LeftSide.PNG" alt="Pistol"><span class="weapon-label">SECONDARY</span></button>
+  <button type="button" class="weapon-pic" aria-label="Use knife, melee" title="Melee: Knife" onclick="attack('Knife')"><img class="weapon-image" src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Cold_Steel_Recon_Tanto.png" alt="Combat knife"><span class="weapon-label">MELEE</span></button>
+  <button type="button" class="weapon-pic" id="tempButton" aria-label="Throw tear gas, temporary weapon" title="Temporary: Tear Gas" onclick="flashbang()"><img class="weapon-image" src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Tear_Gas_Canister.svg" alt="Tear gas canister"><span class="weapon-label">TEAR GAS</span></button>
  </div>
  <div class="fighter-stage"><img class="fighter fighter-photo" src="assets/opponent-soldier.png" alt="Realistic soldier in tactical uniform and helmet"><span class="bubble fighter-number" id="attackNumber">1</span><span id="participantCount" class="active-count-bubble">0 LEFT</span></div>
 </div>
