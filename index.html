@@ -36,7 +36,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.blue{background:#1767ad}.green{ba
 .weapon-pic{width:100%;min-height:62px;margin:0;padding:5px 2px;border:1px solid #526176;border-radius:10px;background:linear-gradient(145deg,#303d4e,#1a222d);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .weapon-pic .weapon-icon{font-size:32px;line-height:1.1}
 .weapon-pic .weapon-label{font-size:9px;color:#dce5f1;letter-spacing:.3px}
-.weapon-pic{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.weapon-pic:active{transform:scale(.96)}
+.weapon-pic{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.weapon-pic:active{transform:scale(.96)}.weapon-dock.bot-waiting .weapon-pic{filter:grayscale(1);opacity:.42}
 @media(max-width:420px){.arena{grid-template-columns:76px minmax(0,1fr);min-height:260px}.fighter-stage{min-height:260px}.fighter{font-size:clamp(145px,43vw,205px)}.weapon-pic{min-height:58px}.weapon-pic .weapon-icon{font-size:29px}}
 .health{height:14px;background:#444;border-radius:10px;overflow:hidden;margin:10px 0}.health div{height:100%;width:100%;background:#36a45b}
 #log{height:150px;overflow:auto;background:#0c1016;padding:10px;border-radius:6px;font-size:13px}
@@ -168,7 +168,7 @@ const SUPABASE_ANON_KEY="sb_publishable_nvcbRNjqUFl5CSlgI7vnfA_SSuhOg7Q";
 let client=null,player=null,channel=null,roomCode="",leaderId=0,isLeader=false,roomJoinedAt=0;
 let members=[],bots=[],readyOrder=[],readyCheckActive=false,readyDeadline=0,readyTimer=null,readyFlag=false,spectating=false,botTurnToken=0;
 let chatHistory=[];
-let attackPending=false;
+let attackPending=false,weaponReadyAt=0,weaponReadyKey="";
 let unreadChatCount=0;
 let game={hp:5000,maxHp:5000,attackNumber:1,flashUsed:false,started:false,deaths:true,memberDeaths:true,botDeaths:true,opponent:{strength:500,defense:500,speed:500,dex:500},playerHp:{},playerMaxHp:{},playerStats:{},dead:[]};
 const $=id=>document.getElementById(id);
@@ -462,7 +462,7 @@ function attack(weapon){
  if(game.memberDeaths&&(game.playerHp[me]??5000)<=0)return;
  const damage=weapon==="Rifle"?180:weapon==="Pistol"?65:weapon==="Knife"?110:0;
  const retaliation=Math.max(1,Math.round((game.opponent.strength||500)*3/100));
- const payload={weapon:weapon,damage:damage,retaliation:retaliation,playerId:Number(me),actorId:me,name:player.playerName,expectedTurnId:String(game.currentTurnId||""),attackAt:Date.now()};
+ const attackAt=Date.now();const reactionMs=weaponReadyAt?Math.max(0,attackAt-weaponReadyAt):0;const payload={weapon:weapon,damage:damage,retaliation:retaliation,playerId:Number(me),actorId:me,name:player.playerName,expectedTurnId:String(game.currentTurnId||""),attackAt:attackAt,reactionMs:reactionMs};
  if(isLeader){
   if(applyAttack(payload,true))channel.send({type:"broadcast",event:"attack-approved",payload:{game:game,bots:bots,attack:payload}});
  }else{
@@ -484,7 +484,7 @@ function flashbang(){
  // The leader validates the live turn; rejected attempts do not consume the temp.
  if(game.tempUsedBy[me]){$("battleNotice").textContent="You have already used your temp this battle.";return;}
  if(game.memberDeaths&&(game.playerHp[me]??5000)<=0)return;
- const payload={weapon:"Flashbang",damage:0,retaliation:0,playerId:Number(me),actorId:me,name:player.playerName,expectedTurnId:String(game.currentTurnId||""),attackAt:Date.now()};
+ const attackAt=Date.now();const reactionMs=weaponReadyAt?Math.max(0,attackAt-weaponReadyAt):0;const payload={weapon:"Flashbang",damage:0,retaliation:0,playerId:Number(me),actorId:me,name:player.playerName,expectedTurnId:String(game.currentTurnId||""),attackAt:attackAt,reactionMs:reactionMs};
  if(isLeader){
   if(applyAttack(payload,true))channel.send({type:"broadcast",event:"attack-approved",payload:{game:game,bots:bots,attack:payload}});
  }else{
@@ -517,7 +517,7 @@ function applyAttack(p,local){
  if(p.weapon==="Flashbang"&&(game.tempUsedBy[actor]||actorIsBotForTurn))return false;
  if(p.weapon==="Flashbang")game.tempUsedBy[actor]=true;
  game.attacks=game.attacks||[];game.lastAttackAt=game.lastAttackAt||{};
- const previous=Number(game.lastAttackAt[actor]||game.startedAt||at);const elapsed=Math.max(0,at-previous);
+ const previous=Number(game.lastAttackAt[actor]||0);const elapsed=actorIsBotForTurn?0:Math.max(0,Number(p.reactionMs)||0);
  const actorIndex=activeOrder.indexOf(actor);
  const expectedActor=expected;
  const expectedIndex=activeOrder.indexOf(expectedActor);
@@ -598,6 +598,9 @@ function runBotTurns(){
 }
 function renderGame(){
  $("hpText").textContent=game.hp+" / "+game.maxHp+" HP";$("hpBar").style.width=(game.hp/game.maxHp*100)+"%";updateTurnPosition();
+ const meForTurn=String(player?.playerId||player?.player_id||"");const memberTurnReady=game.started&&game.turnPhase==="members"&&String(game.currentTurnId||"")===meForTurn;const turnKey=memberTurnReady?String(game.turnPhase)+":"+String(game.currentTurnId)+":"+String((game.attacks||[]).length):"";
+ $("battleActionArea").querySelector(".weapon-dock")?.classList.toggle("bot-waiting",game.started&&game.turnPhase==="bots");
+ if(memberTurnReady&&turnKey!==weaponReadyKey){weaponReadyKey=turnKey;weaponReadyAt=Date.now();}else if(!memberTurnReady){weaponReadyKey="";weaponReadyAt=0;}
  const me=String(player.playerId||player.player_id);const knockedOut=!!(game.memberDeaths&&game.dead&&game.dead.map(String).includes(me));
  $("myHealth").textContent="Your HP: "+(game.playerHp[me]??5000)+" / "+(game.playerMaxHp?.[me]??5000);
  $("battleActionArea").classList.toggle("hidden",knockedOut&&!spectating);
@@ -617,7 +620,7 @@ $("battle").classList.remove("hidden");
   const flagged=mine.filter(a=>a.outOfTurn===true||a.outOfTurnAtSource===true||a.outOfTurn===1||String(a.outOfTurn).toLowerCase()==="true").length;
   const saved=Number((game.outOfTurnCounts||{})[person.id])||0;
   const outCount=Math.max(flagged,saved);
-  const intervals=mine.slice(1).map(a=>Number(a.elapsed)||0);const avg=intervals.length?intervals.reduce((sum,n)=>sum+n,0)/intervals.length:0;
+  const intervals=mine.filter(a=>!a.outOfTurn&&!a.outOfTurnAtSource).map(a=>Number(a.elapsed)||0).filter(n=>n>0);const avg=intervals.length?intervals.reduce((sum,n)=>sum+n,0)/intervals.length:0;
   const outLabel=outCount?'<span class="report-flag">'+outCount+' OUT OF TURN</span>':'<span class="report-clean">0</span>';
   const tr=document.createElement("tr");tr.innerHTML="<td>"+safeText(person.name)+"</td><td>"+outLabel+"</td><td>"+(intervals.length?formatDuration(avg):"—")+"</td>";body.appendChild(tr);
  });
