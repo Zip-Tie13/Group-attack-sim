@@ -116,7 +116,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.blue{background:#1767ad}.green{ba
   <button type="button" class="weapon-pic" aria-label="Use knife, melee" title="Melee: Knife" onclick="attack('Knife')"><img class="weapon-image" src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Cold_Steel_Recon_Tanto.png" alt="Combat knife"><span class="weapon-label">MELEE</span></button>
   <button type="button" class="weapon-pic" id="tempButton" aria-label="Throw tear gas, temporary weapon" title="Temporary: Tear Gas" onclick="flashbang()"><img class="weapon-image" src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Tear_Gas_Canister.svg" alt="Tear gas canister"><span class="weapon-label">TEAR GAS</span></button>
  </div>
- <div class="fighter-stage"><img class="fighter fighter-photo" src="assets/opponent-soldier.png" alt="Realistic soldier in tactical uniform and helmet"><span class="bubble fighter-number" id="attackNumber">1</span><span id="participantCount" class="active-count-bubble">0 LEFT</span></div>
+ <div class="fighter-stage"><img class="fighter fighter-photo" src="assets/opponent-soldier.png" alt="Realistic soldier in tactical uniform and helmet"><span class="bubble fighter-number" id="attackNumber">1</span></div>
 </div>
 <div id="battleNotice" class="status"></div>
 <p class="small">Tap a weapon picture to attack. All damage is simulated; no real Torn energy, weapons, or items are used.</p>
@@ -124,7 +124,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.blue{background:#1767ad}.green{ba
 </section>
 
 <section id="attackLogPanel" class="panel wide attack-log-panel">
-<div class="attack-log-heading"><h2>Attack Log</h2></div>
+<div class="attack-log-heading"><h2>Attack Log</h2><span id="participantCount" class="active-count-bubble">0 LEFT</span></div>
 <div id="log">Room battle ready.</div>
 <div id="deathActions" class="hidden"><p class="dead">You were knocked out in this practice round.</p><button class="green" onclick="rejoinBattle()">REJOIN</button><button class="gray" onclick="watchBattle()">WATCH</button></div>
 </section>
