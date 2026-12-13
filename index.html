@@ -385,7 +385,7 @@ function updateTurnPosition(){
   const myPosition=waitingMembers.indexOf(me);
   const myBlue=game.turnPhase==="members"&&myPosition>=0
     ?Math.max(0,active.length-1-myPosition):0;
-  $("attackNumber").textContent=myBlue||"—";
+  $("attackNumber").textContent=game.turnPhase==="members"&&myPosition>=0?String(myBlue):"—";
   $("participantCount").textContent=active.length+" LEFT";
   return myBlue;
 }
@@ -608,7 +608,7 @@ function renderGame(){
  $("battleNotice").textContent=spectating?"You are watching this round.":(knockedOut?"You are knocked out. Choose REJOIN or WATCH.":"");
  game.tempUsedBy=game.tempUsedBy||{};
  const maxBlue=Math.max(0,activeTurnOrder().length-1);
- const canAttack=memberTurnReady&&!spectating&&!knockedOut&&!attackPending&&myBlue===maxBlue&&maxBlue>0;
+ const canAttack=memberTurnReady&&!spectating&&!knockedOut&&!attackPending&&myBlue===maxBlue;
  document.querySelectorAll(".weapon-dock .weapon-pic").forEach(button=>{button.disabled=!canAttack;});
  $("tempButton").disabled=!canAttack||!!game.tempUsedBy[me];
  $("deathActions").classList.toggle("hidden",!knockedOut||spectating);
