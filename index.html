@@ -153,6 +153,7 @@ button:disabled{opacity:.4;cursor:not-allowed}.blue{background:#1767ad}.green{ba
 </div>
 <button class="blue" onclick="saveSettings()">SAVE SETTINGS</button>
 <button class="gray" onclick="addBot()">ADD PRACTICE BOT</button>
+<button class="gray" onclick="clearBots()">CLEAR ALL BOTS</button>
 <button class="gray" onclick="shufflePlayers()">SHUFFLE PLAYERS</button>
 <div id="botList" class="small"></div>
 <p class="small">Set opponent stats, bot participation, and death rules here before calling the first ready check.</p>
@@ -364,6 +365,7 @@ async function startBattle(){
 function readStats(){return {strength:Number($("statStrength").value)||0,defense:Number($("statDefense").value)||0,speed:Number($("statSpeed").value)||0,dex:Number($("statDex").value)||0};}
 async function saveSettings(){if(!isLeader)return;game.memberDeaths=$("deathToggle").checked;game.botDeaths=$("botDeathToggle").checked;game.deaths=game.memberDeaths;game.opponent=readStats();game.baseOpponent={...game.opponent};await channel.send({type:"broadcast",event:"settings",payload:{deaths:game.deaths,memberDeaths:game.memberDeaths,botDeaths:game.botDeaths,opponent:game.opponent,bots:bots}});addLog("Leader saved practice settings.");renderGame();}
 async function addBot(){if(!isLeader||!$("botToggle").checked){alert("Turn on Allow practice bots first.");return;}bots.push({id:"bot-"+Date.now(),name:"Practice Bot "+(bots.length+1)});await channel.send({type:"broadcast",event:"bot-update",payload:{bots:bots}});renderBots();renderMembers();}
+async function clearBots(){if(!isLeader)return;if(game.started){alert("End or reset the current battle before clearing bots.");return;}if(!bots.length){renderBots();return;}if(!confirm("Clear all practice bots from this sim?"))return;bots=[];game.dead=(game.dead||[]).filter(id=>!String(id).startsWith("bot-"));Object.keys(game.playerHp||{}).forEach(id=>{if(id.startsWith("bot-"))delete game.playerHp[id];});Object.keys(game.playerMaxHp||{}).forEach(id=>{if(id.startsWith("bot-"))delete game.playerMaxHp[id];});game.botTurnDone={};await channel.send({type:"broadcast",event:"bot-update",payload:{bots:bots}});await channel.send({type:"broadcast",event:"game-state",payload:{game:game,bots:bots}});renderBots();renderMembers();renderGame();addLog("Leader cleared all practice bots.");}
 async function shufflePlayers(){if(!isLeader)return;members.sort(()=>Math.random()-.5);renderMembers();await channel.send({type:"broadcast",event:"settings",payload:{deaths:game.deaths,opponent:game.opponent,bots:bots}});addLog("Leader shuffled the player order.");}
 function buildAttackOrder(){
  // Keep every real faction member ahead of practice bots, with the leader first.
