@@ -382,12 +382,17 @@ function updateTurnPosition(){
   const liveMembers=active.filter(id=>!bots.some(b=>String(b.id)===String(id)));
   const waitingMembers=liveMembers.filter(id=>!game.memberTurnDone?.[String(id)]);
   const me=String(player?.playerId||player?.player_id||"");
-  // During the live-member phase, count only members still waiting.
-  // During the bot phase, keep showing each live member's place in the
-  // upcoming live round instead of blanking their counter.
+  // During live-member turns, count each waiting member's place in line.
+  // During bot turns, advance every live member's displayed countdown once
+  // for each bot attack already completed, capped at the attack-ready value.
   const myPosition=game.turnPhase==="members"
     ?waitingMembers.indexOf(me):liveMembers.indexOf(me);
-  const myBlue=myPosition>=0?Math.max(0,active.length-1-myPosition):0;
+  const maxBlue=Math.max(0,active.length-1);
+  const completedBotAttacks=game.turnPhase==="bots"
+    ?Object.values(game.botTurnDone||{}).filter(Boolean).length:0;
+  const baseBlue=myPosition>=0?Math.max(0,maxBlue-myPosition):0;
+  const myBlue=myPosition>=0
+    ?Math.min(maxBlue,baseBlue+completedBotAttacks):0;
   $("attackNumber").textContent=myPosition>=0?String(myBlue):"—";
   $("participantCount").textContent=active.length+" LEFT";
   return myBlue;
