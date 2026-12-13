@@ -390,7 +390,12 @@ function updateTurnPosition(){
   const maxBlue=Math.max(0,active.length-1);
   const completedBotAttacks=game.turnPhase==="bots"
     ?Object.values(game.botTurnDone||{}).filter(Boolean).length:0;
-  const baseBlue=myPosition>=0?Math.max(0,maxBlue-myPosition):0;
+  // During bot turns, start from the live-member queue position.
+  // Each completed bot attack advances every live member toward the
+  // next live round, instead of leaving the first member stuck at maxBlue.
+  const baseBlue=game.turnPhase==="bots"
+    ?Math.max(0,liveMembers.length-1-myPosition)
+    :Math.max(0,maxBlue-myPosition);
   const myBlue=myPosition>=0
     ?Math.min(maxBlue,baseBlue+completedBotAttacks):0;
   $("attackNumber").textContent=myPosition>=0?String(myBlue):"—";
