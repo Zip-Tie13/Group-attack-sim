@@ -168,7 +168,7 @@ const SUPABASE_ANON_KEY="sb_publishable_nvcbRNjqUFl5CSlgI7vnfA_SSuhOg7Q";
 let client=null,player=null,channel=null,roomCode="",leaderId=0,isLeader=false,roomJoinedAt=0;
 let members=[],bots=[],readyOrder=[],readyCheckActive=false,readyDeadline=0,readyTimer=null,readyFlag=false,spectating=false,botTurnToken=0;
 let chatHistory=[];
-let attackPending=false,weaponReadyAt=0,weaponReadyKey="";
+let attackPending=false,attackPendingToken=0,weaponReadyAt=0,weaponReadyKey="";
 let unreadChatCount=0;
 let game={hp:5000,maxHp:5000,attackNumber:1,flashUsed:false,started:false,deaths:true,memberDeaths:true,botDeaths:true,opponent:{strength:500,defense:500,speed:500,dex:500},playerHp:{},playerMaxHp:{},playerStats:{},dead:[]};
 const $=id=>document.getElementById(id);
@@ -189,7 +189,7 @@ async function joinRoom(){const code=$("roomInput").value.trim().toUpperCase();i
 async function connectRoom(code,creator){
  if(channel)await leaveRoom();roomCode=code;leaderId=0;roomJoinedAt=Date.now();readyFlag=false;isLeader=false;
  $("roomMessage").textContent="Connecting to room...";
- channel=client.channel("sinister-sicks-room-"+roomCode,{config:{broadcast:{self:false},presence:{key:String(player.playerId||player.player_id)}}});
+ channel=client.channel("sinister-sicks-room-"+roomCode,{config:{broadcast:{self:false,ack:true},presence:{key:String(player.playerId||player.player_id)}}});
  channel.on("presence",{event:"sync"},()=>{syncMembers();});
  channel.on("broadcast",{event:"chat"},({payload})=>appendChat(payload.name,payload.message,payload.id));
 
@@ -221,7 +221,7 @@ async function connectRoom(code,creator){
  channel.on("broadcast",{event:"attack-approved"},({payload})=>{
   if(isLeader||!payload||!payload.game)return;
   const me=String(player?.playerId||player?.player_id||"");
-  if(String(payload.attack?.actorId||"")===me)attackPending=false;
+  if(String(payload.attack?.actorId||"")===me){attackPending=false;attackPendingToken++;}
   game=payload.game;bots=payload.bots||bots;
   const a=payload.attack||{};
   if(a.weapon==="Flashbang")addLog((a.name||"Member")+" threw a temp. Opponent dexterity was reduced by 50%.");
@@ -231,7 +231,7 @@ async function connectRoom(code,creator){
  });
  channel.on("broadcast",{event:"attack-rejected"},({payload})=>{
   const me=String(player?.playerId||player?.player_id||"");
-  if(payload&&String(payload.actorId)===me){attackPending=false;$("battleNotice").textContent="That attack was not accepted because the leader's current turn had already changed. Wait for your turn indicator before attacking again.";}
+  if(payload&&String(payload.actorId)===me){attackPending=false;attackPendingToken++;$("battleNotice").textContent="That attack was not accepted because the leader's current turn had already changed. Wait for your turn indicator before attacking again.";}
  });
  channel.on("broadcast",{event:"out-of-turn-attempt"},({payload})=>{if(isLeader&&payload&&payload.actorId){game.outOfTurnCounts=game.outOfTurnCounts||{};const id=String(payload.actorId);game.outOfTurnCounts[id]=(Number(game.outOfTurnCounts[id])||0)+1;channel.send({type:"broadcast",event:"out-of-turn-count",payload:{actorId:id,count:game.outOfTurnCounts[id]}});}});
  channel.on("broadcast",{event:"out-of-turn-count"},({payload})=>{if(payload&&payload.actorId){game.outOfTurnCounts=game.outOfTurnCounts||{};game.outOfTurnCounts[String(payload.actorId)]=Number(payload.count)||0;}});
@@ -475,7 +475,9 @@ function attack(weapon){
    $("attackNumber").textContent=game.attackNumber||"—";
   }
   $("battleNotice").textContent="Attack sent — confirming.";
-  channel.send({type:"broadcast",event:"attack-request",payload:payload});
+  const pendingToken=++attackPendingToken;
+  channel.send({type:"broadcast",event:"attack-request",payload:payload}).then(status=>{if(status!=="ok"&&attackPendingToken===pendingToken){attackPending=false;$("battleNotice").textContent="The room did not confirm your attack request. Your turn is available to try again.";}}).catch(()=>{if(attackPendingToken===pendingToken){attackPending=false;$("battleNotice").textContent="The room connection failed to send your attack. Try again when connected.";}});
+  setTimeout(()=>{if(attackPending&&attackPendingToken===pendingToken){attackPending=false;$("battleNotice").textContent="No attack confirmation arrived. Your turn has been released; try again if it is still your turn.";}},8000);
  }
 }
 function flashbang(){
@@ -490,7 +492,9 @@ function flashbang(){
  }else{
   attackPending=true;
   $("battleNotice").textContent="Temp sent — confirming.";
-  channel.send({type:"broadcast",event:"attack-request",payload:payload});
+  const pendingToken=++attackPendingToken;
+  channel.send({type:"broadcast",event:"attack-request",payload:payload}).then(status=>{if(status!=="ok"&&attackPendingToken===pendingToken){attackPending=false;$("battleNotice").textContent="The room did not confirm your attack request. Your turn is available to try again.";}}).catch(()=>{if(attackPendingToken===pendingToken){attackPending=false;$("battleNotice").textContent="The room connection failed to send your attack. Try again when connected.";}});
+  setTimeout(()=>{if(attackPending&&attackPendingToken===pendingToken){attackPending=false;$("battleNotice").textContent="No attack confirmation arrived. Your turn has been released; try again if it is still your turn.";}},8000);
  }
 }
 function applyAttack(p,local){
@@ -605,7 +609,7 @@ function renderGame(){
  $("myHealth").textContent="Your HP: "+(game.playerHp[me]??5000)+" / "+(game.playerMaxHp?.[me]??5000);
  $("battleActionArea").classList.toggle("hidden",knockedOut&&!spectating);
  $("battleNotice").textContent=spectating?"You are watching this round.":(knockedOut?"You are knocked out. Choose REJOIN or WATCH.":"");
- game.tempUsedBy=game.tempUsedBy||{};const maxBlue=Math.max(0,activeTurnOrder().length-1);$("tempButton").disabled=spectating||knockedOut||!!game.tempUsedBy[me]||String(game.currentTurnId||"")!==me||Number(game.attackNumber)!==maxBlue;
+ game.tempUsedBy=game.tempUsedBy||{};const maxBlue=Math.max(0,activeTurnOrder().length-1);$("tempButton").disabled=spectating||knockedOut||!!game.tempUsedBy[me]||String(game.currentTurnId||"")!==me;
  $("deathActions").classList.toggle("hidden",!knockedOut||spectating);
 }
 function formatDuration(ms){const seconds=ms/1000;if(seconds<60)return seconds.toFixed(1)+"s";const mins=Math.floor(seconds/60);return mins+"m "+(seconds%60).toFixed(0)+"s";}
