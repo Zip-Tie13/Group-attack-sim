@@ -379,14 +379,15 @@ function activeTurnOrder(){
 }
 function updateTurnPosition(){
   const active=activeTurnOrder();
-  const limit=Math.max(0,active.length-1);
-  let current=Number(game.attackNumber)||1;
-  // Keep the blue counter within the live yellow count minus one, in either phase.
-  if(limit===0)current=0;
-  else current=Math.max(1,Math.min(current,limit));
-  game.attackNumber=current;
-  $("attackNumber").textContent=game.attackNumber||"—";
+  const liveMembers=active.filter(id=>!bots.some(b=>String(b.id)===String(id)));
+  const waitingMembers=liveMembers.filter(id=>!game.memberTurnDone?.[String(id)]);
+  const me=String(player?.playerId||player?.player_id||"");
+  const myPosition=waitingMembers.indexOf(me);
+  const myBlue=game.turnPhase==="members"&&myPosition>=0
+    ?Math.max(0,active.length-1-myPosition):0;
+  $("attackNumber").textContent=myBlue||"—";
   $("participantCount").textContent=active.length+" LEFT";
+  return myBlue;
 }
 function advanceAttackTurn(wasCorrect,attackerId){
  const dead=new Set((game.dead||[]).map(String));
@@ -431,8 +432,9 @@ function advanceAttackTurn(wasCorrect,attackerId){
   game.memberTurnDone[actor]=true;
   const waitingMember=livingMembers.find(id=>!game.memberTurnDone[String(id)]);
   if(waitingMember){
-   // Advance the blue counter on every accepted live-member attack, wrapping at yellow minus one.
-   game.attackNumber=maxBlue===0?0:Math.min(maxBlue,((Number(game.attackNumber)||0)%maxBlue)+1);
+   // Each waiting member's personal blue number is derived from their place in line.
+   // The next member becomes first in line, at yellow minus one.
+   game.attackNumber=maxBlue;
    game.currentTurnId=String(waitingMember);
   }else if(livingBots.length){
    botTurnToken++;
@@ -443,7 +445,7 @@ function advanceAttackTurn(wasCorrect,attackerId){
    game.currentTurnId=String(livingBots[0]);
   }else{
    game.memberTurnDone={};
-   game.attackNumber=maxBlue===0?0:Math.min(maxBlue,(Number(game.attackNumber)||0)+1);
+   game.attackNumber=maxBlue;
    game.currentTurnId=String(livingMembers[0]||"");
   }
  }
@@ -466,13 +468,6 @@ function attack(weapon){
   if(applyAttack(payload,true))channel.send({type:"broadcast",event:"attack-approved",payload:{game:game,bots:bots,attack:payload}});
  }else{
   attackPending=true;
-  // Optimistically update this player's blue counter on the tap; the leader's
-  // approved state will reconcile it immediately after authoritative validation.
-  const limit=Math.max(0,activeTurnOrder().length-1);
-  if(limit>0){
-   game.attackNumber=Math.min(limit,((Number(game.attackNumber)||0)%limit)+1);
-   $("attackNumber").textContent=game.attackNumber||"—";
-  }
   $("battleNotice").textContent="Attack sent — confirming.";
   const pendingToken=++attackPendingToken;
   channel.send({type:"broadcast",event:"attack-request",payload:payload}).then(status=>{if(status!=="ok"&&attackPendingToken===pendingToken){attackPending=false;$("battleNotice").textContent="The room did not confirm your attack request. Your turn is available to try again.";}}).catch(()=>{if(attackPendingToken===pendingToken){attackPending=false;$("battleNotice").textContent="The room connection failed to send your attack. Try again when connected.";}});
@@ -600,15 +595,22 @@ function runBotTurns(){
  },delay);
 }
 function renderGame(){
- $("hpText").textContent=game.hp+" / "+game.maxHp+" HP";$("hpBar").style.width=(game.hp/game.maxHp*100)+"%";updateTurnPosition();
- const meForTurn=String(player?.playerId||player?.player_id||"");const memberTurnReady=game.started&&game.turnPhase==="members"&&String(game.currentTurnId||"")===meForTurn;const turnKey=memberTurnReady?String(game.turnPhase)+":"+String(game.currentTurnId)+":"+String((game.attacks||[]).length):"";
+ $("hpText").textContent=game.hp+" / "+game.maxHp+" HP";$("hpBar").style.width=(game.hp/game.maxHp*100)+"%";
+ const myBlue=updateTurnPosition();
+ const meForTurn=String(player?.playerId||player?.player_id||"");
+ const memberTurnReady=game.started&&game.turnPhase==="members"&&String(game.currentTurnId||"")===meForTurn;
+ const turnKey=memberTurnReady?String(game.turnPhase)+":"+String(game.currentTurnId)+":"+String((game.attacks||[]).length):"";
  $("battleActionArea").querySelector(".weapon-dock")?.classList.toggle("bot-waiting",game.started&&game.turnPhase==="bots");
  if(memberTurnReady&&turnKey!==weaponReadyKey){weaponReadyKey=turnKey;weaponReadyAt=Date.now();}else if(!memberTurnReady){weaponReadyKey="";weaponReadyAt=0;}
  const me=String(player.playerId||player.player_id);const knockedOut=!!(game.memberDeaths&&game.dead&&game.dead.map(String).includes(me));
  $("myHealth").textContent="Your HP: "+(game.playerHp[me]??5000)+" / "+(game.playerMaxHp?.[me]??5000);
  $("battleActionArea").classList.toggle("hidden",knockedOut&&!spectating);
  $("battleNotice").textContent=spectating?"You are watching this round.":(knockedOut?"You are knocked out. Choose REJOIN or WATCH.":"");
- game.tempUsedBy=game.tempUsedBy||{};const maxBlue=Math.max(0,activeTurnOrder().length-1);$("tempButton").disabled=spectating||knockedOut||!!game.tempUsedBy[me]||String(game.currentTurnId||"")!==me;
+ game.tempUsedBy=game.tempUsedBy||{};
+ const maxBlue=Math.max(0,activeTurnOrder().length-1);
+ const canAttack=memberTurnReady&&!spectating&&!knockedOut&&!attackPending&&myBlue===maxBlue&&maxBlue>0;
+ document.querySelectorAll(".weapon-dock .weapon-pic").forEach(button=>{button.disabled=!canAttack;});
+ $("tempButton").disabled=!canAttack||!!game.tempUsedBy[me];
  $("deathActions").classList.toggle("hidden",!knockedOut||spectating);
 }
 function formatDuration(ms){const seconds=ms/1000;if(seconds<60)return seconds.toFixed(1)+"s";const mins=Math.floor(seconds/60);return mins+"m "+(seconds%60).toFixed(0)+"s";}
