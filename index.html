@@ -173,7 +173,8 @@ let unreadChatCount=0;
 let game={hp:5000,maxHp:5000,attackNumber:1,flashUsed:false,started:false,deaths:true,memberDeaths:true,botDeaths:true,opponent:{strength:500,defense:500,speed:500,dex:500},playerHp:{},playerMaxHp:{},playerStats:{},dead:[]};
 const $=id=>document.getElementById(id);
 function safeText(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function addLog(message){const box=$("log");const line=document.createElement("div");line.textContent=new Date().toLocaleTimeString()+" — "+message;box.appendChild(line);box.scrollTop=box.scrollHeight;}
+function renderSharedLog(){const box=$("log");box.innerHTML="";(game.log||[]).forEach(entry=>{const line=document.createElement("div");line.textContent=String(entry);box.appendChild(line);});box.scrollTop=box.scrollHeight;}
+function addLog(message){const entry=new Date().toLocaleTimeString()+" — "+message;game.log=game.log||[];game.log.push(entry);const box=$("log");const line=document.createElement("div");line.textContent=entry;box.appendChild(line);box.scrollTop=box.scrollHeight;}
 async function login(){
  const key=$("apiKey").value.trim(),msg=$("loginMessage");if(!key){msg.textContent="Enter your Torn API key.";return;}
  try{msg.textContent="Verifying your Torn account...";client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
@@ -210,7 +211,7 @@ async function connectRoom(code,creator){
  else renderReadyPanel();
 });
  channel.on("broadcast",{event:"ready-state"},({payload})=>{const m=members.find(x=>Number(x.playerId)===Number(payload.playerId));if(m){m.ready=!!payload.ready;m.afk=false;}renderMembers();renderReadyPanel();updateReadyStatus();});
- channel.on("broadcast",{event:"game-state"},({payload})=>{if(payload&&payload.game){game=payload.game;bots=payload.bots||[];if(Array.isArray(payload.chatHistory))restoreChatHistory(payload.chatHistory);renderGame();renderRoom();}});
+ channel.on("broadcast",{event:"game-state"},({payload})=>{if(payload&&payload.game){game=payload.game;bots=payload.bots||[];if(Array.isArray(payload.chatHistory))restoreChatHistory(payload.chatHistory);renderSharedLog();renderGame();renderRoom();}});
  channel.on("broadcast",{event:"system-log"},({payload})=>{if(payload&&payload.message)addLog(payload.message);});
  channel.on("broadcast",{event:"attack-request"},({payload})=>{
   if(!isLeader||!payload)return;
@@ -223,9 +224,7 @@ async function connectRoom(code,creator){
   const me=String(player?.playerId||player?.player_id||"");
   if(String(payload.attack?.actorId||"")===me){attackPending=false;attackPendingToken++;}
   game=payload.game;bots=payload.bots||bots;
-  const a=payload.attack||{};
-  if(a.weapon==="Flashbang")addLog((a.name||"Member")+" threw a temp. Opponent dexterity was reduced by 50%.");
-  else addLog((a.name||"Member")+" used "+(a.weapon||"weapon")+" for "+(Number(a.damage)||0)+" damage.");
+  renderSharedLog();
   renderGame();
   if(!game.started){showBattleReport();renderRoom();}
  });
@@ -235,7 +234,7 @@ async function connectRoom(code,creator){
  });
  channel.on("broadcast",{event:"out-of-turn-attempt"},({payload})=>{if(isLeader&&payload&&payload.actorId){game.outOfTurnCounts=game.outOfTurnCounts||{};const id=String(payload.actorId);game.outOfTurnCounts[id]=(Number(game.outOfTurnCounts[id])||0)+1;channel.send({type:"broadcast",event:"out-of-turn-count",payload:{actorId:id,count:game.outOfTurnCounts[id]}});}});
  channel.on("broadcast",{event:"out-of-turn-count"},({payload})=>{if(payload&&payload.actorId){game.outOfTurnCounts=game.outOfTurnCounts||{};game.outOfTurnCounts[String(payload.actorId)]=Number(payload.count)||0;}});
- channel.on("broadcast",{event:"battle-start"},({payload})=>{game=payload.game;bots=payload.bots||bots;game.started=true;readyCheckActive=false;clearInterval(readyTimer);$("readyPanel").classList.remove("ready-overlay");$("readyPanel").classList.add("hidden");$("battleActionArea").classList.remove("hidden");renderGame();$("battle").classList.remove("hidden");addLog("Practice round started.");});
+ channel.on("broadcast",{event:"battle-start"},({payload})=>{game=payload.game;bots=payload.bots||bots;game.started=true;readyCheckActive=false;clearInterval(readyTimer);$("readyPanel").classList.remove("ready-overlay");$("readyPanel").classList.add("hidden");$("battleActionArea").classList.remove("hidden");renderSharedLog();renderGame();$("battle").classList.remove("hidden");addLog("Practice round started.");});
  channel.on("broadcast",{event:"battle-reset"},({payload})=>{game=payload.game;bots=payload.bots||bots;$("battleReport").classList.add("hidden");$("battleReport").classList.remove("battle-report-overlay");renderGame();addLog("Leader reset the practice round.");});
  channel.on("broadcast",{event:"battle-end"},({payload})=>{if(payload&&payload.game){game=payload.game;bots=payload.bots||bots;game.started=false;readyCheckActive=false;clearInterval(readyTimer);renderGame();showBattleReport();renderRoom();}});
  channel.on("broadcast",{event:"settings"},({payload})=>{game.memberDeaths=payload.memberDeaths??payload.deaths??game.memberDeaths;game.botDeaths=payload.botDeaths??game.botDeaths;game.deaths=game.memberDeaths;game.opponent=payload.opponent||game.opponent;bots=payload.bots||bots;$("deathToggle").checked=!!game.memberDeaths;$("botDeathToggle").checked=!!game.botDeaths;renderGame();renderMembers();});
