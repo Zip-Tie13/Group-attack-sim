@@ -50,15 +50,15 @@ footer{text-align:center;color:#9c8f92;font-size:11px;padding:12px}
 <div class="unit"><span class="num" id="war-minutes">--</span><span class="lbl">MINUTES</span></div>
 <div class="unit"><span class="num" id="war-seconds">--</span><span class="lbl">SECONDS</span></div>
 </div>
-<p class="small">WAR START: NOVEMBER 28, 2026 • 15:48 UTC</p>
+<p class="small">WAR START: JANUARY 2, 2027 • 14:51 UTC</p>
 </section>
 <section class="panel">
 <h2>XANAX DOSE COUNTDOWNS</h2>
 <div class="doses" id="doses">
-<div class="dose" data-time="2026-11-27T03:48:00Z"><div class="dosehead"><span class="dosename">DOSE 1</span><span class="status">Loading</span></div><div class="when">NOV 27 • 03:48 UTC</div><div class="count"><div class="unit"><span class="num d">--</span><span class="lbl">DAYS</span></div><div class="unit"><span class="num h">--</span><span class="lbl">HRS</span></div><div class="unit"><span class="num m">--</span><span class="lbl">MIN</span></div><div class="unit"><span class="num s">--</span><span class="lbl">SEC</span></div></div></div>
-<div class="dose" data-time="2026-11-27T11:48:00Z"><div class="dosehead"><span class="dosename">DOSE 2</span><span class="status">Loading</span></div><div class="when">NOV 27 • 11:48 UTC</div><div class="count"><div class="unit"><span class="num d">--</span><span class="lbl">DAYS</span></div><div class="unit"><span class="num h">--</span><span class="lbl">HRS</span></div><div class="unit"><span class="num m">--</span><span class="lbl">MIN</span></div><div class="unit"><span class="num s">--</span><span class="lbl">SEC</span></div></div></div>
-<div class="dose" data-time="2026-11-27T19:48:00Z"><div class="dosehead"><span class="dosename">DOSE 3</span><span class="status">Loading</span></div><div class="when">NOV 27 • 19:48 UTC</div><div class="count"><div class="unit"><span class="num d">--</span><span class="lbl">DAYS</span></div><div class="unit"><span class="num h">--</span><span class="lbl">HRS</span></div><div class="unit"><span class="num m">--</span><span class="lbl">MIN</span></div><div class="unit"><span class="num s">--</span><span class="lbl">SEC</span></div></div></div>
-<div class="dose" data-time="2026-11-28T03:48:00Z"><div class="dosehead"><span class="dosename">DOSE 4 • FINAL</span><span class="status">Loading</span></div><div class="when">NOV 28 • 03:48 UTC</div><div class="count"><div class="unit"><span class="num d">--</span><span class="lbl">DAYS</span></div><div class="unit"><span class="num h">--</span><span class="lbl">HRS</span></div><div class="unit"><span class="num m">--</span><span class="lbl">MIN</span></div><div class="unit"><span class="num s">--</span><span class="lbl">SEC</span></div></div></div>
+<div class="dose" data-time="2027-01-01T02:51:08Z"><div class="dosehead"><span class="dosename">DOSE 1</span><span class="status">Loading</span></div><div class="when">JAN 01 • 02:51 UTC</div><div class="count"><div class="unit"><span class="num d">--</span><span class="lbl">DAYS</span></div><div class="unit"><span class="num h">--</span><span class="lbl">HRS</span></div><div class="unit"><span class="num m">--</span><span class="lbl">MIN</span></div><div class="unit"><span class="num s">--</span><span class="lbl">SEC</span></div></div></div>
+<div class="dose" data-time="2027-01-01T10:51:08Z"><div class="dosehead"><span class="dosename">DOSE 2</span><span class="status">Loading</span></div><div class="when">JAN 01 • 10:51 UTC</div><div class="count"><div class="unit"><span class="num d">--</span><span class="lbl">DAYS</span></div><div class="unit"><span class="num h">--</span><span class="lbl">HRS</span></div><div class="unit"><span class="num m">--</span><span class="lbl">MIN</span></div><div class="unit"><span class="num s">--</span><span class="lbl">SEC</span></div></div></div>
+<div class="dose" data-time="2027-01-01T18:51:08Z"><div class="dosehead"><span class="dosename">DOSE 3</span><span class="status">Loading</span></div><div class="when">JAN 01 • 18:51 UTC</div><div class="count"><div class="unit"><span class="num d">--</span><span class="lbl">DAYS</span></div><div class="unit"><span class="num h">--</span><span class="lbl">HRS</span></div><div class="unit"><span class="num m">--</span><span class="lbl">MIN</span></div><div class="unit"><span class="num s">--</span><span class="lbl">SEC</span></div></div></div>
+<div class="dose" data-time="2027-01-02T02:51:08Z"><div class="dosehead"><span class="dosename">DOSE 4 • FINAL</span><span class="status">Loading</span></div><div class="when">JAN 02 • 02:51 UTC</div><div class="count"><div class="unit"><span class="num d">--</span><span class="lbl">DAYS</span></div><div class="unit"><span class="num h">--</span><span class="lbl">HRS</span></div><div class="unit"><span class="num m">--</span><span class="lbl">MIN</span></div><div class="unit"><span class="num s">--</span><span class="lbl">SEC</span></div></div></div>
 </div>
 <div class="rule"></div>
 <p class="small"><strong style="color:#ff6572">DOSE 4 MUST BE TAKEN 12 HOURS BEFORE WAR.</strong><br>Four doses total • 8-hour intervals • Schedule anchored to Torn server time (UTC)</p>
@@ -66,7 +66,7 @@ footer{text-align:center;color:#9c8f92;font-size:11px;padding:12px}
 <footer>SINISTER SICKS • WAR COUNTDOWN</footer>
 </main>
 <script>
-const warAt = Date.parse('2026-11-28T15:48:00Z');
+const warAt = Date.parse('2027-01-02T14:51:08Z');
 const pad = n => String(n).padStart(2,'0');
 function parts(ms){const t=Math.max(0,Math.floor(ms/1000));return {d:Math.floor(t/86400),h:Math.floor(t%86400/3600),m:Math.floor(t%3600/60),s:t%60,done:ms<=0};}
 function paint(prefix,p){document.getElementById(prefix+'-days').textContent=p.d;document.getElementById(prefix+'-hours').textContent=pad(p.h);document.getElementById(prefix+'-minutes').textContent=pad(p.m);document.getElementById(prefix+'-seconds').textContent=pad(p.s);}
